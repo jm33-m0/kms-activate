@@ -28,6 +28,14 @@ namespace kms_activate
                 Application.Current.Shutdown();
             }
 
+            string host;
+            string port;
+            if (!Util.TryParseKmsServer(TextBox.Text, out host, out port))
+            {
+                MessageBox.Show("Enter a server name or host:port with a port between 1 and 65535.", "Invalid KMS server", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             // Disable all buttons
             button.Content = "Please wait...";
             button.IsEnabled = false;

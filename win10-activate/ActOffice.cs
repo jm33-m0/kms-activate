@@ -13,7 +13,8 @@ namespace kms_activate
         public static void OfficeActivate()
         {
             // debug info
-            string kmsServerDbg, activateDbg;
+            string kmsServerDbg, kmsPortDbg, activateDbg;
+            string kmsHost = "", kmsPort = "1688";
 
             // ospp root
             string root = "";
@@ -34,8 +35,9 @@ namespace kms_activate
             mainW.Dispatcher.Invoke(() =>
             {
                 root = mainW.OsppPath.Text;
+                Util.TryParseKmsServer(mainW.TextBox.Text, out kmsHost, out kmsPort);
                 startInfo.WorkingDirectory = mainW.OsppPath.Text;
-                startInfo.Arguments = "//Nologo ospp.vbs /sethst:" + mainW.TextBox.Text;
+                startInfo.Arguments = "//Nologo ospp.vbs /sethst:" + kmsHost;
             });
 
             if (IsOfficeActivated(root))
@@ -61,6 +63,24 @@ namespace kms_activate
             kmsServerDbg = kmsServer.StandardOutput.ReadToEnd();
             kmsServer.WaitForExit();
 
+            // set KMS port
+            startInfo.Arguments = "//Nologo ospp.vbs /setprt:" + kmsPort;
+            Process kmsPortProcess = new Process
+            {
+                StartInfo = startInfo
+            };
+            try
+            {
+                kmsPortProcess.Start();
+            }
+            catch (Exception err)
+            {
+                MessageBox.Show(err.ToString(), "Exception caught", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+            kmsPortDbg = kmsPortProcess.StandardOutput.ReadToEnd();
+            kmsPortProcess.WaitForExit();
+
             // apply
             startInfo.Arguments = "//Nologo ospp.vbs /act";
             Process activate = new Process
@@ -76,7 +96,7 @@ namespace kms_activate
             {
                 if (mainW.ShowDebug.IsChecked == true)
                 {
-                    MessageBox.Show(kmsServerDbg + "\n" + activateDbg,
+                    MessageBox.Show(kmsServerDbg + "\n" + kmsPortDbg + "\n" + activateDbg,
                         "Debug",
                         MessageBoxButton.OK,
                         MessageBoxImage.Asterisk);

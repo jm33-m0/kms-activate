@@ -18,6 +18,40 @@ namespace kms_activate
             return isElevated;
         }
 
+        public static bool TryParseKmsServer(string server, out string host, out string port)
+        {
+            host = (server ?? "").Trim();
+            port = "1688";
+
+            int colonIndex = host.LastIndexOf(':');
+            if (colonIndex < 0)
+            {
+                return host.Length > 0;
+            }
+
+            if (host.IndexOf(':') != colonIndex)
+            {
+                host = "";
+                return false;
+            }
+
+            int parsedPort;
+            if (!int.TryParse(host.Substring(colonIndex + 1), out parsedPort) || parsedPort < 1 || parsedPort > 65535)
+            {
+                host = "";
+                return false;
+            }
+
+            host = host.Substring(0, colonIndex).Trim();
+            if (host.Length == 0)
+            {
+                return false;
+            }
+
+            port = parsedPort.ToString();
+            return true;
+        }
+
         public static bool IsActivated()
         {
             string status = RunProcess("cscript.exe", @"//NoLogo slmgr.vbs /dli", "", true);
